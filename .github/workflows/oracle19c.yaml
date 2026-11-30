@@ -1,0 +1,39 @@
+name: Oracle Database 19c smoke
+
+on:
+  push:
+    branches: [oracle-support]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oracle-19c-test
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Oracle 19c migrations and locks
+    if: >-
+      github.repository == 'braver-braver/goose' &&
+      github.ref == 'refs/heads/oracle-support' &&
+      vars.ORACLE19C_CI_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: oracle-19c-test
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout the trusted branch revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: internal/testing/go.mod
+          cache: false
+      - name: Run Oracle 19c integration tests
+        env:
+          GOOSE_TEST_ORACLE19C_DSN: ${{ secrets.GOOSE_TEST_ORACLE19C_DSN }}
+        run: make test-oracle-19c GO_TEST_FLAGS='-race -v -timeout=5m'
