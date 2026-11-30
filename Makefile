@@ -106,10 +106,18 @@ test-starrocks: add-gowork
 	go test $(GO_TEST_FLAGS) ./internal/testing/integration -run='TestStarrocks' | tparse --follow -sort=elapsed
 
 test-oracle: add-gowork
-	go test $(GO_TEST_FLAGS) ./internal/testing/integration -run='TestOracle' | tparse --follow -sort=elapsed
+	go test $(GO_TEST_FLAGS) ./internal/testing/integration -run='^TestOracle$$' | tparse --follow -sort=elapsed
+
+# This suite writes migration fixtures. Run only against a fresh, disposable test schema.
+.PHONY: test-oracle-19c
+test-oracle-19c:
+	@test -n "$$GOOSE_TEST_ORACLE19C_DSN" || { echo "Set GOOSE_TEST_ORACLE19C_DSN to a disposable Oracle 19c test schema." >&2; exit 1; }
+	@$(MAKE) add-gowork
+	go test $(GO_TEST_FLAGS) -count=1 -short=false ./internal/testing/integration/locking -run='^TestOracle19cSessionLocker$$'
+	go test $(GO_TEST_FLAGS) -count=1 -short=false ./internal/testing/integration -run='^TestOracle19c$$'
 
 test-integration: add-gowork
-	go test $(GO_TEST_FLAGS) ./internal/testing/integration/... | tparse --follow -sort=elapsed -trimpath=auto -all
+	go test $(GO_TEST_FLAGS) ./internal/testing/testdb ./internal/testing/integration/... | tparse --follow -sort=elapsed -trimpath=auto -all
 
 #
 # Docker-related targets
